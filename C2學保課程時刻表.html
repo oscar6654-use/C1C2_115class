@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C2 學保課程時刻表｜三軍總醫院</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EFF3F0;
+    --paper:#FFFFFF;
+    --paper-soft:#F6F8F6;
+    --ink:#152524;
+    --ink-soft:#4E6360;
+    --ink-faint:#8A9997;
+    --line:#DCE4E0;
+    --line-strong:#C3CFC9;
+    --teal:#0E6E64;
+    --teal-deep:#0A4B44;
+    --teal-bg:#E4F1EE;
+    --blue:#2C5A8C;
+    --blue-bg:#E7EEF6;
+    --amber:#9C6A0A;
+    --amber-bg:#FBF1DC;
+    --rust:#9A4A2B;
+    --rust-bg:#FBEAE1;
+    --violet:#665277;
+    --violet-bg:#F0EAF3;
+    --shadow: 0 1px 2px rgba(21,37,36,0.04), 0 6px 20px -8px rgba(21,37,36,0.12);
+    --radius: 10px;
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{ font-family:"IBM Plex Mono", ui-monospace, monospace; }
+  .serif{ font-family:"Noto Serif TC", serif; }
+
+  /* ---------- header ---------- */
+  header.top{
+    position:relative;
+    background:linear-gradient(180deg, var(--teal-deep) 0%, var(--teal) 100%);
+    color:#F3F7F5;
+    padding:30px 22px 26px;
+    overflow:hidden;
+  }
+  .top-inner{ max-width:980px; margin:0 auto; position:relative; z-index:2; }
+  .eyebrow{
+    font-family:"IBM Plex Mono", monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:#BFE3DA;
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:10px;
+  }
+  .pulse-dot{
+    width:7px; height:7px; border-radius:50%;
+    background:#7FE3C6;
+    box-shadow:0 0 0 0 rgba(127,227,198,.6);
+    animation:pulseDot 2.6s ease-in-out infinite;
+    flex:none;
+  }
+  @keyframes pulseDot{
+    0%,100%{ box-shadow:0 0 0 0 rgba(127,227,198,.55); }
+    50%{ box-shadow:0 0 0 6px rgba(127,227,198,0); }
+  }
+  h1{
+    font-family:"Noto Serif TC", serif;
+    font-weight:700;
+    font-size:clamp(24px, 4vw, 34px);
+    margin:0 0 6px;
+    letter-spacing:.01em;
+  }
+  .sub{ color:#CFE7DF; font-size:14px; margin:0 0 22px; line-height:1.7; }
+  .sub b{ color:#fff; font-weight:600; }
+
+  .vitals{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:1px;
+    background:rgba(255,255,255,0.16);
+    border:1px solid rgba(255,255,255,0.16);
+    border-radius:12px;
+    overflow:hidden;
+  }
+  .vital{
+    background:rgba(10,40,36,0.28);
+    padding:14px 16px;
+  }
+  .vital .k{
+    font-size:11px; letter-spacing:.08em; color:#AFD9CC; text-transform:uppercase;
+    margin-bottom:6px; font-family:"IBM Plex Mono",monospace;
+  }
+  .vital .v{
+    font-family:"IBM Plex Mono", monospace;
+    font-weight:600;
+    font-size:19px;
+    color:#fff;
+    line-height:1.35;
+  }
+  .vital .v small{ font-weight:400; font-size:12px; color:#CFE7DF; font-family:"Noto Sans TC",sans-serif; display:block; margin-top:2px;}
+
+  /* heartbeat waveform behind header */
+  .ekg{
+    position:absolute; left:0; right:0; bottom:0; height:46px;
+    opacity:.35; z-index:1; pointer-events:none;
+  }
+
+  /* ---------- filter bar ---------- */
+  .filterbar{
+    position:sticky; top:0; z-index:30;
+    background:rgba(239,243,240,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line-strong);
+    padding:12px 22px;
+  }
+  .filterbar-inner{
+    max-width:980px; margin:0 auto;
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+  }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{
+    font-family:"IBM Plex Mono", monospace;
+    font-size:13px;
+    border:1px solid var(--line-strong);
+    background:var(--paper);
+    color:var(--ink-soft);
+    padding:7px 13px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .chip:hover{ border-color:var(--teal); }
+  .chip.active{
+    background:var(--teal); border-color:var(--teal); color:#fff;
+  }
+  .searchwrap{
+    flex:1; min-width:180px;
+    display:flex; align-items:center; gap:8px;
+    background:var(--paper);
+    border:1px solid var(--line-strong);
+    border-radius:999px;
+    padding:7px 14px;
+  }
+  .searchwrap svg{ flex:none; opacity:.5; }
+  .searchwrap input{
+    border:none; outline:none; background:transparent;
+    font-family:"Noto Sans TC",sans-serif; font-size:14px; color:var(--ink);
+    width:100%;
+  }
+  .togglewrap{
+    display:flex; align-items:center; gap:7px;
+    font-size:13px; color:var(--ink-soft);
+    white-space:nowrap;
+    cursor:pointer; user-select:none;
+  }
+  .togglewrap input{ accent-color:var(--teal); width:15px; height:15px; }
+
+  .chip:focus-visible, .searchwrap input:focus-visible, .jump:focus-visible, .togglewrap input:focus-visible{
+    outline:2px solid var(--teal-deep); outline-offset:2px;
+  }
+
+  /* ---------- timeline ---------- */
+  main{ max-width:980px; margin:0 auto; padding:26px 22px 90px; }
+
+  .month-divider{
+    position:sticky; top:57px; z-index:20;
+    font-family:"Noto Serif TC", serif;
+    font-weight:600;
+    font-size:14px;
+    color:var(--teal-deep);
+    background:var(--bg);
+    padding:16px 0 8px 0;
+    display:flex; align-items:baseline; gap:10px;
+  }
+  .month-divider::after{
+    content:""; flex:1; height:1px; background:var(--line-strong);
+  }
+
+  .rail{
+    position:relative;
+    padding-left:0;
+  }
+  .rail::before{
+    content:"";
+    position:absolute; left:38px; top:6px; bottom:6px; width:2px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='64' viewBox='0 0 2 64'%3E%3Cpath d='M1 0 L1 24 L1 26 L1 30 L1 34 L1 26 L1 40 L1 64' stroke='%230E6E64' stroke-width='2' fill='none' opacity='0.28'/%3E%3C/svg%3E");
+    background-repeat:repeat-y;
+  }
+
+  .day-row{
+    position:relative;
+    display:grid;
+    grid-template-columns:78px 1fr;
+    gap:14px;
+    padding:10px 0;
+  }
+  .day-row.is-past .datebox{ opacity:.45; }
+  .day-row.is-today .datebox{ }
+
+  .datebox{
+    position:relative; z-index:2;
+    display:flex; flex-direction:column; align-items:center;
+    justify-content:flex-start;
+    padding-top:2px;
+  }
+  .datebox .dow{
+    font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--ink-faint);
+    letter-spacing:.05em;
+  }
+  .datebox .num{
+    font-family:"IBM Plex Mono",monospace; font-weight:600; font-size:22px;
+    color:var(--ink);
+    width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--paper);
+    border:2px solid var(--line-strong);
+    margin:2px 0;
+  }
+  .day-row.is-today .datebox .num{
+    background:var(--teal); border-color:var(--teal); color:#fff;
+  }
+  .day-row.is-today .datebox .dow{ color:var(--teal-deep); font-weight:700; }
+
+  .cards{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-left:4px solid var(--line-strong);
+    border-radius:8px;
+    padding:11px 14px;
+    box-shadow:var(--shadow);
+    display:grid;
+    grid-template-columns:100px 1fr auto;
+    gap:12px;
+    align-items:center;
+  }
+  .day-row.is-past .card{ opacity:.55; }
+
+  .card .time{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:13px; color:var(--ink-soft); font-weight:500;
+    white-space:nowrap;
+  }
+  .card .body .topic{
+    font-weight:600; font-size:15px; color:var(--ink); line-height:1.4;
+  }
+  .card .body .meta{
+    margin-top:3px; font-size:12.5px; color:var(--ink-soft);
+    display:flex; flex-wrap:wrap; gap:2px 10px;
+  }
+  .card .badge{
+    font-family:"IBM Plex Mono",monospace; font-size:11px; font-weight:600;
+    padding:3px 9px; border-radius:999px; white-space:nowrap;
+  }
+
+  .card.g-醫五{ border-left-color:var(--teal); }
+  .card.g-醫五 .badge.grade{ background:var(--teal-bg); color:var(--teal-deep); }
+  .card.g-醫六{ border-left-color:var(--blue); }
+  .card.g-醫六 .badge.grade{ background:var(--blue-bg); color:var(--blue); }
+
+  .card.type-exam{ border-left-color:var(--amber); background:var(--amber-bg); }
+  .card.type-exam .badge.type{ background:#fff; color:var(--amber); border:1px solid var(--amber); }
+  .card.type-allday{ border-left-color:var(--rust); background:var(--rust-bg); }
+  .card.type-allday .badge.type{ background:#fff; color:var(--rust); border:1px solid var(--rust); }
+
+  .holiday-row{
+    grid-column:1 / -1;
+  }
+  .holiday-band{
+    border:1px dashed var(--violet);
+    background:var(--violet-bg);
+    color:var(--violet);
+    border-radius:8px;
+    padding:9px 16px;
+    font-family:"IBM Plex Mono",monospace;
+    font-size:12.5px;
+    display:flex; align-items:center; gap:8px;
+  }
+
+  .empty-state{
+    text-align:center; padding:60px 20px; color:var(--ink-faint);
+  }
+  .empty-state .big{ font-family:"Noto Serif TC",serif; font-size:18px; color:var(--ink-soft); margin-bottom:6px; }
+
+  /* jump to today button */
+  .jump{
+    position:fixed; right:18px; bottom:18px; z-index:40;
+    background:var(--teal); color:#fff; border:none;
+    font-family:"IBM Plex Mono",monospace; font-size:13px; font-weight:600;
+    padding:11px 16px; border-radius:999px;
+    box-shadow:0 8px 22px -6px rgba(10,75,68,.5);
+    cursor:pointer;
+    display:flex; align-items:center; gap:7px;
+  }
+  .jump:hover{ background:var(--teal-deep); }
+
+  footer{
+    max-width:980px; margin:0 auto; padding:0 22px 40px;
+    color:var(--ink-faint); font-size:12px; line-height:1.8;
+  }
+  footer .legend{ display:flex; flex-wrap:wrap; gap:14px; margin-bottom:12px; }
+  footer .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  footer .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  @media (max-width:640px){
+    .day-row{ grid-template-columns:1fr; }
+    .rail::before{ display:none; }
+    .datebox{ flex-direction:row; justify-content:flex-start; gap:8px; padding-top:0; margin-bottom:2px; }
+    .datebox .num{ width:30px; height:30px; font-size:16px; margin:0; }
+    .card{ grid-template-columns:1fr; }
+    .card .time{ order:-1; }
+    .month-divider{ top:97px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="eyebrow"><span class="pulse-dot"></span>三軍總醫院・教學部　C2 學保輪值</div>
+    <h1>學保課程時刻表</h1>
+    <p class="sub">115–116 學年度學保輪值課程，含醫五 / 醫六授課場次、核心測驗與 OSCE 工作坊。頁面開啟時會依<b>目前時間</b>自動定位到最近的課程。</p>
+
+    <div class="vitals">
+      <div class="vital">
+        <div class="k">NEXT · 下一堂</div>
+        <div class="v" id="vitalNext">—</div>
+      </div>
+      <div class="vital">
+        <div class="k">EXAM COUNTDOWN · 下次核心測驗</div>
+        <div class="v" id="vitalExam">—</div>
+      </div>
+      <div class="vital">
+        <div class="k">REMAINING · 尚未進行</div>
+        <div class="v" id="vitalRemain">—</div>
+      </div>
+    </div>
+  </div>
+
+  <svg class="ekg" viewBox="0 0 980 46" preserveAspectRatio="none" aria-hidden="true">
+    <polyline fill="none" stroke="#7FE3C6" stroke-width="1.6"
+      points="0,30 80,30 96,30 104,10 112,40 120,16 128,30 300,30 316,30 324,10 332,40 340,16 348,30 560,30 576,30 584,10 592,40 600,16 608,30 780,30 796,30 804,10 812,40 820,16 828,30 980,30"/>
+  </svg>
+</header>
+
+<div class="filterbar">
+  <div class="filterbar-inner">
+    <div class="chips" id="gradeChips">
+      <button class="chip active" data-grade="all">全部</button>
+      <button class="chip" data-grade="醫五">醫五</button>
+      <button class="chip" data-grade="醫六">醫六</button>
+    </div>
+    <div class="searchwrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" type="text" placeholder="搜尋科別、老師、主題、地點…" autocomplete="off">
+    </div>
+    <label class="togglewrap">
+      <input type="checkbox" id="hidePast">
+      隱藏已結束課程
+    </label>
+  </div>
+</div>
+
+<main>
+  <div class="rail" id="timeline"></div>
+  <div class="empty-state" id="emptyState" style="display:none;">
+    <div class="big">查無符合條件的課程</div>
+    <div>試著更換搜尋關鍵字，或重設篩選條件</div>
+  </div>
+</main>
+
+<footer>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--teal)"></i>醫五課程</span>
+    <span><i class="dot" style="background:var(--blue)"></i>醫六課程</span>
+    <span><i class="dot" style="background:var(--amber)"></i>核心測驗／筆試</span>
+    <span><i class="dot" style="background:var(--rust)"></i>OSCE／全天工作坊測驗</span>
+    <span><i class="dot" style="background:var(--violet)"></i>假期／營隊（不排課）</span>
+  </div>
+  資料來源：學保課程 115-116學保輪值版（匯出日期 2026-08-05）。時間如有異動，仍以教學部最新公告為準。
+</footer>
+
+<button class="jump" id="jumpBtn" type="button">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+  回到今天
+</button>
+
+<script>
+const DATA = [{"date": "2026-08-06", "time": "15:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "教學部", "topic": "CBME課程及評量方式說明", "teacher": "教學部", "type": "class"}, {"date": "2026-08-06", "time": "15:00-16:00", "location": "第3演講廳", "grade": "醫六", "unit": "心臟內科", "topic": "心電圖與心臟功能檢查", "teacher": "劉文正", "type": "class"}, {"date": "2026-08-06", "time": "16:00-17:00", "location": "第3演講廳", "grade": "醫六", "unit": "核子醫學部", "topic": "核子醫學檢查", "teacher": "高峻皓", "type": "class"}, {"date": "2026-08-13", "time": "15:00-16:00", "location": "第3演講廳", "grade": "醫六", "unit": "麻醉部", "topic": "手術前評估與準備", "teacher": "楊子賢", "type": "class"}, {"date": "2026-08-13", "time": "16:00-17:00", "location": "第3演講廳", "grade": "醫六", "unit": "創傷科", "topic": "緊急創傷評估", "teacher": "邱煜程", "type": "class"}, {"date": "2026-08-13", "time": "14:00-15:00", "location": "第一演講廳", "grade": "醫五", "unit": "大腸直腸外科", "topic": "18. 直腸指診", "teacher": "游鈞偉", "type": "class"}, {"date": "2026-08-13", "time": "15:00-16:30", "location": "第一演講廳", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(1)", "teacher": "王志嘉", "type": "class"}, {"date": "2026-08-20", "time": "15:00-15:50", "location": "第3演講廳", "grade": "醫六", "unit": "整型外科", "topic": "燒燙傷緊急處理", "teacher": "喬浩禹", "type": "class"}, {"date": "2026-08-20", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "心臟內科", "topic": "4. 心血管系統的檢查", "teacher": "鄭書孟", "type": "class"}, {"date": "2026-08-20", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "胸腔內科", "topic": "3. 呼吸系統的檢查", "teacher": "孟繁俊", "type": "class"}, {"date": "2026-08-27", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第1次筆試", "teacher": "", "type": "exam"}, {"date": "2026-08-27", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "婦產部", "topic": "病史詢問", "teacher": "黃莊彥", "type": "class"}, {"date": "2026-08-27", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "病史詢問前測(紙本)", "teacher": "", "type": "class"}, {"date": "2026-08-27", "time": "15:00-16:00", "location": "第3演講廳", "grade": "醫六", "unit": "婦產部", "topic": "下腹疼痛/陰道分泌物", "teacher": "陳宇軒", "type": "class"}, {"date": "2026-08-27", "time": "16:00-17:00", "location": "第3演講廳", "grade": "醫六", "unit": "婦產部", "topic": "月經異常/停經症候群", "teacher": "董翔鈞", "type": "class"}, {"date": "2026-09-02", "time": "全天", "location": "OSCE", "grade": "醫五", "unit": "教學部", "topic": "開立醫囑考試", "teacher": "教學部", "type": "allday"}, {"date": "2026-09-03", "time": "九三軍人節", "location": "九三軍人節", "grade": "", "unit": "九三軍人節", "topic": "九三軍人節", "teacher": "九三軍人節", "type": "holiday"}, {"date": "2026-09-10", "time": "15:00-16:00", "location": "第3演講廳", "grade": "醫六", "unit": "小兒部", "topic": "幼兒虐待/兒童營養", "teacher": "王德勳", "type": "class"}, {"date": "2026-09-10", "time": "16:00-17:00", "location": "第3演講廳", "grade": "醫六", "unit": "小兒部", "topic": "預防保健", "teacher": "游家祥", "type": "class"}, {"date": "2026-09-10", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "眼科部", "topic": "9. 眼睛的檢查", "teacher": "李榮基", "type": "class"}, {"date": "2026-09-10", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "耳鼻喉部", "topic": "10. 耳朵的檢查、12. 咽喉的檢查", "teacher": "邱逢翔", "type": "class"}, {"date": "2026-09-17", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "風濕免疫科", "topic": "風濕免疫科國考複習課程", "teacher": "裘喻翔", "type": "class"}, {"date": "2026-09-17", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第2次筆試", "teacher": "", "type": "exam"}, {"date": "2026-09-17", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "耳鼻喉部", "topic": "11. 頸部及甲狀腺的檢查", "teacher": "邱逢翔", "type": "class"}, {"date": "2026-09-17", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "一般外科", "topic": "13. 乳房檢查", "teacher": "馮安捷", "type": "class"}, {"date": "2026-09-24", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "感染科", "topic": "感染科國考複習課程", "teacher": "吳瑞欣", "type": "class"}, {"date": "2026-09-24", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "胃腸科", "topic": "14. 腹部的檢查", "teacher": "廖昶虹", "type": "class"}, {"date": "2026-09-24", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "泌尿外科", "topic": "15. 腹股溝的檢查、男性生殖系統", "teacher": "顏維晨", "type": "class"}, {"date": "2026-10-01", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "神經科部", "topic": "5. 神經系統Ｉ的檢查(中樞神經)", "teacher": "蔡佳霖", "type": "class"}, {"date": "2026-10-01", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "復健醫學部", "topic": "5. 神經系統ＩＩ的檢查(周邊神經)", "teacher": "蘇聿圻", "type": "class"}, {"date": "2026-10-08", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "腎臟內科", "topic": "腎臟內科國考複習課程", "teacher": "魏光宇", "type": "class"}, {"date": "2026-10-08", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第3次筆試", "teacher": "", "type": "exam"}, {"date": "2026-10-08", "time": "15:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "教學部", "topic": "考前練習", "teacher": "教學部", "type": "class"}, {"date": "2026-10-12", "time": "全天", "location": "OSCE", "grade": "醫五", "unit": "教學部", "topic": "開立醫囑考試(補考)", "teacher": "教學部", "type": "allday"}, {"date": "2026-10-14", "time": "全天", "location": "OSCE", "grade": "醫五", "unit": "教學部", "topic": "PE工作坊測驗", "teacher": "教學部", "type": "allday"}, {"date": "2026-10-15", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "新陳代謝科", "topic": "新陳代謝科國考複習課程", "teacher": "蘇聖強", "type": "class"}, {"date": "2026-10-22", "time": "15:00-16:30", "location": "第一演講廳", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(2)", "teacher": "王志嘉", "type": "class"}, {"date": "2026-10-29", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "胸腔內科", "topic": "胸腔內科國考複習課程", "teacher": "梁碩文", "type": "class"}, {"date": "2026-10-29", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "教學部", "topic": "政策宣導與溝通", "teacher": "教學部", "type": "class"}, {"date": "2026-10-29", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "家庭醫學部", "topic": "功能狀態的評量", "teacher": "趙圓平", "type": "class"}, {"date": "2026-11-05", "time": "15:00-16:30", "location": "致德堂", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(3)", "teacher": "王志嘉", "type": "class"}, {"date": "2026-11-05", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "血液腫瘤科", "topic": "血液腫瘤科國考複習課程", "teacher": "李序麟", "type": "class"}, {"date": "2026-11-12", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "心臟內科", "topic": "心臟內科國考複習課程", "teacher": "蔡維哲", "type": "class"}, {"date": "2026-11-12", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第4次筆試", "teacher": "", "type": "exam"}, {"date": "2026-11-12", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "急診部", "topic": "氣管內管插管", "teacher": "方琬甯", "type": "class"}, {"date": "2026-11-12", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "教學部/醫學系", "topic": "六年級選科說明", "teacher": "教學部", "type": "class"}, {"date": "2026-11-17", "time": "全天", "location": "OSCE", "grade": "醫五", "unit": "教學部", "topic": "PE工作坊測驗(補考)", "teacher": "教學部", "type": "allday"}, {"date": "2026-11-19", "time": "TIMMF", "location": "TIMMF", "grade": "", "unit": "TIMMF", "topic": "TIMMF", "teacher": "TIMMF", "type": "holiday"}, {"date": "2026-11-20", "time": "全天", "location": "M122醫五C1", "grade": "醫五", "unit": "教學部", "topic": "病史詢問後測", "teacher": "教學部", "type": "allday"}, {"date": "2026-11-26", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "胃腸科", "topic": "胃腸科國考複習課程", "teacher": "廖昶虹", "type": "class"}, {"date": "2026-11-26", "time": "15:00-16:30", "location": "第一演講廳", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(4)", "teacher": "王志嘉", "type": "class"}, {"date": "2026-12-03", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "心臟外科", "topic": "心臟外科國考複習課程", "teacher": "張瑞宗", "type": "class"}, {"date": "2026-12-03", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第5次筆試", "teacher": "", "type": "exam"}, {"date": "2026-12-03", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "一般外科", "topic": "傷口的換藥及包紮", "teacher": "李定穎", "type": "class"}, {"date": "2026-12-03", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "整形外科", "topic": "傷口的縫合", "teacher": "翁御哲", "type": "class"}, {"date": "2026-12-10", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "泌尿外科", "topic": "泌尿外科國考複習課程", "teacher": "顏維晨", "type": "class"}, {"date": "2026-12-10", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "心臟內科", "topic": "基礎心電圖的判讀", "teacher": "劉文正", "type": "class"}, {"date": "2026-12-10", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "泌尿外科", "topic": "導尿管的插入", "teacher": "江佩璋", "type": "class"}, {"date": "2026-12-17", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "胸腔外科", "topic": "胸腔外科國考複習課程", "teacher": "鄧翔", "type": "class"}, {"date": "2026-12-17", "time": "15:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "教學部", "topic": "考前自主練習", "teacher": "教學部", "type": "class"}, {"date": "2026-12-24", "time": "全天", "location": "OSCE", "grade": "醫五", "unit": "教學部", "topic": "臨床技能(OSCE)工作坊測驗", "teacher": "教學部", "type": "allday"}, {"date": "2026-12-31", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "大腸直腸外科", "topic": "手術後照護", "teacher": "游鈞偉", "type": "class"}, {"date": "2026-12-31", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "感染科", "topic": "抗生素I", "teacher": "許智堯", "type": "class"}, {"date": "2027-01-07", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "小兒外科", "topic": "小兒外國考複習課程", "teacher": "鄭詠升", "type": "class"}, {"date": "2027-01-07", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第6次筆試", "teacher": "", "type": "exam"}, {"date": "2027-01-07", "time": "15:00-16:30", "location": "第一演講廳", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(5)", "teacher": "王志嘉", "type": "class"}, {"date": "2027-01-14", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "大腸直腸外科", "topic": "大腸直腸外國考複習課程", "teacher": "游鈞偉", "type": "class"}, {"date": "2027-01-14", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "混成學習護照1th 檢查", "teacher": "", "type": "exam"}, {"date": "2027-01-14", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "放射診斷部", "topic": "基本影像判讀I(影像判讀)", "teacher": "廖威誠", "type": "class"}, {"date": "2027-01-14", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "放射診斷部", "topic": "基本影像判讀II(臨床實務)", "teacher": "鄭雲聲", "type": "class"}, {"date": "2027-01-21", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "整型外科", "topic": "整形外科國考複習課程", "teacher": "何裕民", "type": "class"}, {"date": "2027-01-21", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第7次筆試", "teacher": "", "type": "exam"}, {"date": "2027-01-21", "time": "15:00-16:30", "location": "第一演講廳", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(6)", "teacher": "王志嘉", "type": "class"}, {"date": "2027-01-26", "time": "全天", "location": "OSCE", "grade": "醫五", "unit": "教學部", "topic": "臨床技能(OSCE)工作坊測驗(補考)", "teacher": "教學部", "type": "allday"}, {"date": "2027-01-28", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "一般外科", "topic": "一般外科國考複習課程", "teacher": "伍希元", "type": "class"}, {"date": "2027-01-28", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "心臟外科", "topic": "休克(低血容)", "teacher": "黃偉哲", "type": "class"}, {"date": "2027-01-28", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "胃腸科", "topic": "噁心嘔吐/腹痛", "teacher": "廖昶虹", "type": "class"}, {"date": "2027-02-04", "time": "春節", "location": "春節", "grade": "", "unit": "春節", "topic": "春節", "teacher": "春節", "type": "holiday"}, {"date": "2027-02-11", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第8次筆試", "teacher": "", "type": "exam"}, {"date": "2027-02-11", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "感染科", "topic": "抗生素II", "teacher": "黃瑞昌", "type": "class"}, {"date": "2027-02-11", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "麻醉部", "topic": "疼痛評估與處置", "teacher": "曾偉誠", "type": "class"}, {"date": "2027-02-18", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "神經外科部", "topic": "神經外科國考複習課程", "teacher": "楊韻如", "type": "class"}, {"date": "2027-02-18", "time": "15:00-16:30", "location": "第一演講廳", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(7)", "teacher": "王志嘉", "type": "class"}, {"date": "2027-02-25", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "骨科部", "topic": "骨科國考複習課程", "teacher": "黃則普", "type": "class"}, {"date": "2027-02-25", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "神經科部", "topic": "意識障礙/認知功能異常", "teacher": "王承恩", "type": "class"}, {"date": "2027-02-25", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "臨床病理科", "topic": "檢驗醫囑開立及報告查詢", "teacher": "顏瓊姿", "type": "class"}, {"date": "2027-03-04", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "婦產部", "topic": "婦產國考複習課程", "teacher": "黃莊彥", "type": "class"}, {"date": "2027-03-04", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第9次筆試", "teacher": "", "type": "exam"}, {"date": "2027-03-04", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "心臟內科", "topic": "胸痛/心衰竭", "teacher": "劉文正", "type": "class"}, {"date": "2027-03-04", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "腎臟內科", "topic": "電解質/酸鹼異常", "teacher": "陳璽之", "type": "class"}, {"date": "2027-03-11", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "小兒部", "topic": "小兒國考複習課程", "teacher": "方泓翔", "type": "class"}, {"date": "2027-03-11", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "皮膚部", "topic": "紅疹(純線上課程)", "teacher": "洪誌聰", "type": "class"}, {"date": "2027-03-11", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "一般外科", "topic": "一般外科腹部急症", "teacher": "徐國峯", "type": "class"}, {"date": "2027-03-18", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "眼科部", "topic": "眼科國考複習課程", "teacher": "謝筠修", "type": "class"}, {"date": "2027-03-18", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第10次筆試", "teacher": "", "type": "exam"}, {"date": "2027-03-18", "time": "15:00-16:30", "location": "第一演講廳", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(8)", "teacher": "王志嘉", "type": "class"}, {"date": "2027-03-25", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "耳鼻喉部", "topic": "耳鼻喉科國考複習課程", "teacher": "上官瑋娟", "type": "class"}, {"date": "2027-03-25", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "混成學習護照2th 檢查", "teacher": "", "type": "exam"}, {"date": "2027-03-25", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "新陳代謝科", "topic": "高低血糖", "teacher": "蘇聖強", "type": "class"}, {"date": "2027-03-25", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "急診部", "topic": "呼吸道處置", "teacher": "方琬甯", "type": "class"}, {"date": "2027-04-01", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "皮膚部", "topic": "皮膚國考複習課程", "teacher": "劉禧齡", "type": "class"}, {"date": "2027-04-01", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "精神醫學部", "topic": "精神狀態的檢查及意識狀態的評量", "teacher": "黃郁絜", "type": "class"}, {"date": "2027-04-01", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "臨床病理科", "topic": "輸血的處理", "teacher": "黎嘉君", "type": "class"}, {"date": "2027-04-08", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "神經科部", "topic": "神經內科國考複習課程", "teacher": "吳維庭", "type": "class"}, {"date": "2027-04-08", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "營養部", "topic": "病人飲食", "teacher": "王秀惠", "type": "class"}, {"date": "2027-04-08", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "臨床藥學部", "topic": "臨床藥物使用", "teacher": "張櫻蘋", "type": "class"}, {"date": "2027-04-15", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "家庭醫學部", "topic": "家庭醫學科國考複習課程", "teacher": "林育任", "type": "class"}, {"date": "2027-04-15", "time": "14:20~14:50", "location": "第一演講廳", "grade": "醫五", "unit": "", "topic": "核心測驗第11次筆試", "teacher": "", "type": "exam"}, {"date": "2027-04-15", "time": "15:00-16:30", "location": "第一演講廳", "grade": "醫五", "unit": "醫學系", "topic": "醫事法律(9)", "teacher": "王志嘉", "type": "class"}, {"date": "2027-04-22", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "麻醉部", "topic": "麻醉科國考複習課程", "teacher": "黃貽暄", "type": "class"}, {"date": "2027-04-22", "time": "15:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "CBME-綜合測驗", "topic": "CBME-綜合測驗", "teacher": "教學部", "type": "exam"}, {"date": "2027-04-29", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "精神醫學部", "topic": "精神醫學國考複習課程", "teacher": "陳琬亭", "type": "class"}, {"date": "2027-04-29", "time": "15:00-16:00", "location": "第一演講廳", "grade": "醫五", "unit": "血液腫瘤科", "topic": "安寧照護", "teacher": "程敏琪", "type": "class"}, {"date": "2027-04-29", "time": "16:00-17:00", "location": "第一演講廳", "grade": "醫五", "unit": "課程預備時段", "topic": "課程預備時段/六年級職前說明", "teacher": "教學部", "type": "class"}, {"date": "2027-05-06", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "放射診斷部", "topic": "放射診斷國考複習課程", "teacher": "陶菀婷", "type": "class"}, {"date": "2027-05-13", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "急診部", "topic": "急診國考複習課程", "teacher": "周宜萱", "type": "class"}, {"date": "2027-05-20", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "放射腫瘤部", "topic": "放射腫瘤國考複習課程", "teacher": "陳信延", "type": "class"}, {"date": "2027-05-27", "time": "15:00-16:30", "location": "第3演講廳", "grade": "醫六", "unit": "復健部", "topic": "復健科國考複習課程", "teacher": "陳明澤", "type": "class"}];
+
+const WEEKDAYS = ['日','一','二','三','四','五','六'];
+const MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+
+function todayStr(){
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+const TODAY = todayStr();
+
+function groupByDate(rows){
+  const map = new Map();
+  rows.forEach(r=>{
+    if(!map.has(r.date)) map.set(r.date, []);
+    map.get(r.date).push(r);
+  });
+  return Array.from(map.entries()).sort((a,b)=> a[0] < b[0] ? -1 : 1);
+}
+const GROUPED = groupByDate(DATA);
+
+function fmtDateLabel(dateStr){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return `${m}/${d}（${WEEKDAYS[dt.getDay()]}）`;
+}
+
+function computeVitals(){
+  const now = new Date(); now.setHours(0,0,0,0);
+  const upcoming = DATA.filter(r => r.type!=='holiday' && r.date >= TODAY).sort((a,b)=> a.date<b.date?-1:(a.date>b.date?1:0));
+  const next = upcoming[0];
+  const nextExam = DATA.filter(r => r.type==='exam' && r.date >= TODAY).sort((a,b)=> a.date<b.date?-1:1)[0];
+  const remainCount = upcoming.length;
+
+  const vNext = document.getElementById('vitalNext');
+  if(next){
+    const [y,m,d] = next.date.split('-').map(Number);
+    const dt = new Date(y,m-1,d);
+    vNext.innerHTML = `${m}/${d}（${WEEKDAYS[dt.getDay()]}）${next.time!=='全天'?next.time:'全天'}<small>${escapeHtml(next.topic)}</small>`;
+  } else {
+    vNext.innerHTML = `— <small>本學期課程已全部結束</small>`;
+  }
+
+  const vExam = document.getElementById('vitalExam');
+  if(nextExam){
+    const [y,m,d] = nextExam.date.split('-').map(Number);
+    const examDate = new Date(y,m-1,d);
+    const diffDays = Math.round((examDate - now)/86400000);
+    vExam.innerHTML = `${diffDays <= 0 ? '就是今天' : 'D-'+diffDays}<small>${escapeHtml(nextExam.topic)}</small>`;
+  } else {
+    vExam.innerHTML = `— <small>暫無排定測驗</small>`;
+  }
+
+  document.getElementById('vitalRemain').innerHTML = `${remainCount}<small>共 ${DATA.length} 堂（含測驗／工作坊）</small>`;
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+let state = { grade:'all', q:'', hidePast:false };
+
+function matches(r){
+  if(state.grade !== 'all' && r.grade !== state.grade) return false;
+  if(state.q){
+    const hay = (r.topic+' '+r.teacher+' '+r.unit+' '+r.location).toLowerCase();
+    if(!hay.includes(state.q.toLowerCase())) return false;
+  }
+  return true;
+}
+
+function render(){
+  const timeline = document.getElementById('timeline');
+  timeline.innerHTML = '';
+  let lastMonth = null;
+  let anyVisible = false;
+  let todayEl = null;
+  let firstUpcomingEl = null;
+
+  GROUPED.forEach(([date, entries])=>{
+    const isPast = date < TODAY;
+    const isToday = date === TODAY;
+    if(state.hidePast && isPast) return;
+
+    const holidayEntries = entries.filter(e=>e.type==='holiday');
+    const normalEntries = entries.filter(e=>e.type!=='holiday').filter(matches);
+
+    if(holidayEntries.length===0 && normalEntries.length===0) return;
+
+    const [y,m,d] = date.split('-').map(Number);
+    const monthKey = `${y}-${m}`;
+    if(monthKey !== lastMonth){
+      lastMonth = monthKey;
+      const div = document.createElement('div');
+      div.className = 'month-divider';
+      div.textContent = `${y}年 ${MONTHS[m-1]}`;
+      timeline.appendChild(div);
+    }
+
+    anyVisible = true;
+    const dt = new Date(y,m-1,d);
+    const row = document.createElement('div');
+    row.className = 'day-row' + (isPast?' is-past':'') + (isToday?' is-today':'');
+    row.dataset.date = date;
+
+    const datebox = document.createElement('div');
+    datebox.className = 'datebox';
+    datebox.innerHTML = `<div class="dow">${isToday?'TODAY':WEEKDAYS[dt.getDay()]+'曜'}</div><div class="num">${d}</div>`;
+    row.appendChild(datebox);
+
+    const cardsWrap = document.createElement('div');
+    cardsWrap.className = 'cards';
+
+    holidayEntries.forEach(e=>{
+      const band = document.createElement('div');
+      band.className = 'holiday-band';
+      band.innerHTML = `⛱ ${escapeHtml(e.topic)}　·　不排課`;
+      cardsWrap.appendChild(band);
+    });
+
+    normalEntries.forEach(e=>{
+      const card = document.createElement('div');
+      card.className = `card g-${e.grade||''} type-${e.type}`;
+      const typeBadge = e.type==='exam' ? '<span class="badge type">筆試</span>'
+        : e.type==='allday' ? '<span class="badge type">全天測驗</span>' : '';
+      const gradeBadge = e.grade ? `<span class="badge grade">${escapeHtml(e.grade)}</span>` : '';
+      card.innerHTML = `
+        <div class="time">${escapeHtml(e.time)}</div>
+        <div class="body">
+          <div class="topic">${escapeHtml(e.topic)}</div>
+          <div class="meta">${e.unit?`<span>${escapeHtml(e.unit)}</span>`:''}${e.teacher?`<span>${escapeHtml(e.teacher)}</span>`:''}<span>${escapeHtml(e.location)}</span></div>
+        </div>
+        <div style="display:flex;gap:6px;">${gradeBadge}${typeBadge}</div>
+      `;
+      cardsWrap.appendChild(card);
+    });
+
+    row.appendChild(cardsWrap);
+    timeline.appendChild(row);
+
+    if(isToday) todayEl = row;
+    if(!firstUpcomingEl && date >= TODAY) firstUpcomingEl = row;
+  });
+
+  document.getElementById('emptyState').style.display = anyVisible ? 'none' : 'block';
+  return todayEl || firstUpcomingEl;
+}
+
+function scrollToToday(){
+  const target = document.querySelector('.day-row[data-date="'+TODAY+'"]') ||
+    Array.from(document.querySelectorAll('.day-row')).find(el => el.dataset.date >= TODAY);
+  if(target){
+    const y = target.getBoundingClientRect().top + window.pageYOffset - 130;
+    window.scrollTo({top:y, behavior:'smooth'});
+  }
+}
+
+document.getElementById('gradeChips').addEventListener('click', (ev)=>{
+  const btn = ev.target.closest('.chip');
+  if(!btn) return;
+  document.querySelectorAll('#gradeChips .chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  state.grade = btn.dataset.grade;
+  render();
+});
+document.getElementById('searchInput').addEventListener('input', (ev)=>{
+  state.q = ev.target.value.trim();
+  render();
+});
+document.getElementById('hidePast').addEventListener('change', (ev)=>{
+  state.hidePast = ev.target.checked;
+  render();
+});
+document.getElementById('jumpBtn').addEventListener('click', scrollToToday);
+
+computeVitals();
+render();
+window.addEventListener('load', ()=>{ setTimeout(scrollToToday, 60); });
+</script>
+</body>
+</html>
